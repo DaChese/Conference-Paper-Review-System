@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Author submissions - CPRS</title><link rel="stylesheet" href="/css/app.css"><script type="module" src="/js/app.js"></script></head>
+<body data-page="author"><div class="layout"><aside class="sidebar"><a class="brand" href="/">CPRS<span>Conference Paper<br>Review System</span></a><p id="role-label">Author</p><nav id="navigation" aria-label="Main navigation"></nav><div class="sidebar-bottom">A place for ideas.<br>A clear path to review.</div></aside>
+<main><div class="banner"><span>UNIVERSITY OF MICHIGAN-DEARBORN</span><span>Conference management</span></div><div class="content"><div class="eyebrow">AUTHOR</div><h1 id="page-title">My submissions</h1><p id="message" role="alert"></p>
+<section id="paper-list"></section>
+<section id="paper-detail" class="card" hidden></section>
+<form id="paper-form" class="card" hidden novalidate>
+<div class="field"><label for="conference_id">Conference</label><select id="conference_id" name="conference_id" aria-describedby="conference_id-error" required></select><span id="conference_id-error" class="field-error"></span></div>
+<p id="deadline-note" class="hint"></p>
+<div class="field"><label for="paper_title">Paper title</label><input id="paper_title" name="paper_title" maxlength="300" required aria-describedby="paper_title-error"><span id="paper_title-error" class="field-error"></span></div>
+<div class="field"><label for="coauthors">Co-author usernames (optional)</label><input id="coauthors" name="coauthors" maxlength="4096" aria-describedby="coauthors-hint coauthors-error"><p id="coauthors-hint" class="hint">Separate existing Author usernames with commas. Do not include your own username.</p><span id="coauthors-error" class="field-error"></span></div>
+<div class="field"><label for="paper">Paper file</label><p id="current-file" class="hint"></p><input id="paper" name="paper" type="file" accept=".pdf,application/pdf" aria-describedby="file-hint paper-error"><p id="file-hint" class="hint">PDF only, up to 10 MB. Choose a readable, unencrypted PDF.</p><span id="paper-error" class="field-error"></span></div>
+<div class="actions"><a href="/author">Cancel</a><button type="submit" id="save-paper">Submit paper</button></div>
+</form></div></main></div></body></html>
