@@ -1,3 +1,7 @@
+/*
+ * Purpose: check the prepared demo through its actual server.
+ */
+
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:net';
 import { readFileSync, mkdirSync } from 'node:fs';

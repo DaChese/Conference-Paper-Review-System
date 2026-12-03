@@ -1,3 +1,7 @@
+/*
+ * Purpose: check the four-role workflow through the desktop browser.
+ */
+
 import { mkdtempSync, rmSync, mkdirSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';

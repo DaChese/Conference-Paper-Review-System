@@ -46,6 +46,7 @@ export function readChairPaper(db, id, username, now = Date.now()) {
     JOIN Account a ON a.username=r.reviewer_username WHERE r.paper_id=? ORDER BY r.reviewer_username`,
     )
     .all(p.paper_id);
+  // An assignment is not a completed review until the reviewer has chosen a response.
   p.completed_reviews = p.reviews.filter((r) => r.recommendation !== null).length;
   p.system_recommendation = systemRecommendation(p.reviews.map((r) => r.recommendation));
   p.can_assign = !p.final_decision && p.reviews.length === 0 && now < Date.parse(p.review_deadline);
@@ -77,6 +78,7 @@ export function assignReviewers(db, id, username, reviewers, now = Date.now) {
             .get(name)
         )
           throw problem(400, 'Every selection must be an existing Reviewer account.');
+      // Use the shared helper so a failed insert cannot leave just one or two assignments.
       createReviewerAssignments(db, p.paper_id, reviewers);
       return readChairPaper(db, p.paper_id, username, now());
     })
@@ -91,6 +93,7 @@ export function decidePaper(db, id, username, decision, now = Date.now) {
       if (p.final_decision) throw problem(409, 'A final decision has already been recorded.');
       if (!p.can_decide)
         throw problem(409, 'All three reviewers must respond before you record a final decision.');
+      // Pending belongs to the system recommendation, not the Chair's final decision.
       if (!['Publish', 'Do Not Publish'].includes(decision))
         throw problem(400, 'Choose Publish or Do Not Publish.');
       // Save the decision separately so an override keeps every reviewer's original response.

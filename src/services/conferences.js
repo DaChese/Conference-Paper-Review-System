@@ -1,9 +1,13 @@
+/*
+ * Purpose: check conference input and create its Chair account.
+ */
+
 import { generatePassword, hashPassword } from './passwords.js';
 
 export function validateConference(input) {
   const data = {},
     errors = {};
-  // Read only the fields this form accepts. The client does not get to choose a role or username.
+  // Pull out the expected form fields. The server picks the Chair role and username.
   const fields = [
     'conference_name',
     'city',
@@ -26,7 +30,7 @@ export function validateConference(input) {
   }
   if (data.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email))
     errors.email = 'Enter a valid email address.';
-  // Compare the parsed date back to the input, since JavaScript can roll an invalid day into the next month.
+  // Check the date again because JavaScript can roll a bad day into the next month.
   for (const field of ['start_date', 'end_date']) {
     const value = data[field];
     if (
@@ -37,6 +41,7 @@ export function validateConference(input) {
     )
       errors[field] = 'Enter a valid date.';
   }
+  // Deadlines need a full UTC timestamp so every user is checked against the same moment.
   for (const field of ['submission_deadline', 'review_deadline']) {
     const value = data[field];
     if (
@@ -47,6 +52,7 @@ export function validateConference(input) {
     )
       errors[field] = 'Enter a valid deadline.';
   }
+  // Compare dates only after their formats pass, so bad input does not cause misleading errors.
   if (!errors.start_date && !errors.end_date && data.start_date > data.end_date)
     errors.end_date = 'End date must be on or after the start date.';
   if (
@@ -55,7 +61,7 @@ export function validateConference(input) {
     data.submission_deadline >= data.review_deadline
   )
     errors.review_deadline = 'Review deadline must be after the submission deadline.';
-  // Return the field errors together so the user can fix the form in one pass.
+  // Send the field errors back together so the user can fix the form.
   if (Object.keys(errors).length) {
     const error = new Error('Please correct the highlighted fields.');
     error.status = 400;
@@ -68,9 +74,9 @@ export function validateConference(input) {
 export async function createConference(db, input) {
   const data = validateConference(input);
   const password = generatePassword();
-  // Hash before opening the transaction, so password work does not hold the database write lock.
+  // Hash the password first so the database is not locked while we wait.
   const hash = await hashPassword(password);
-  // These records belong together. If any insert fails, the transaction rolls all of them back.
+  // Save the conference and Chair together. If one part fails, roll back the whole setup.
   return db
     .transaction(() => {
       const base =
@@ -90,12 +96,14 @@ export async function createConference(db, input) {
         data.last_name,
         data.email,
       );
+      // Give this new account the Chair role and keep its professional details in ChairProfile.
       db.prepare('INSERT INTO AccountRole VALUES (?, ?)').run(username, 'Program Chair');
       db.prepare('INSERT INTO ChairProfile VALUES (?, ?, ?)').run(
         username,
         data.professional_title,
         data.affiliation,
       );
+      // Link the conference to the username created in this same transaction.
       const result = db
         .prepare(
           `INSERT INTO Conference (conference_name, city, state, country, start_date, end_date,
@@ -112,7 +120,7 @@ export async function createConference(db, input) {
           data.review_deadline,
           username,
         );
-      // Return the generated password for this confirmation only; the database stores its hash.
+      // Show the password in this confirmation only. Save just the hash in the database.
       return {
         conference_id: Number(result.lastInsertRowid),
         conference_name: data.conference_name,

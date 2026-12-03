@@ -21,6 +21,7 @@ export function readAssignedPaper(db, id, username, now = Date.now()) {
     WHERE pa.paper_id=? ORDER BY CASE pa.author_kind WHEN 'Submitting Author' THEN 0 ELSE 1 END,a.username`,
     )
     .all(paper.paper_id);
+  // Explain the lock on the page, whether it came from a decision or the deadline.
   paper.lock_reason = paper.decided
     ? 'A final decision has been recorded. Your recommendation is locked.'
     : now >= Date.parse(paper.review_deadline)
@@ -42,6 +43,7 @@ export function saveRecommendation(db, id, username, recommendation, now = Date.
           recommendation: 'Select one recommendation.',
         });
       }
+      // Update this reviewer's existing response; another save does not add a second review.
       db.prepare(
         'UPDATE ReviewAssignment SET recommendation=? WHERE paper_id=? AND reviewer_username=?',
       ).run(recommendation, paper.paper_id, username);

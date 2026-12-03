@@ -1,3 +1,7 @@
+/*
+ * Purpose: prepare a new demo without overwriting earlier runs.
+ */
+
 import path from 'node:path';
 import { writeFileSync } from 'node:fs';
 import { projectRoot } from '../src/config.js';

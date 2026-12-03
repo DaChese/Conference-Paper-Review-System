@@ -1,3 +1,7 @@
+/*
+ * Purpose: check that the demo creates the expected cases without overwriting data.
+ */
+
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync, readFileSync, existsSync } from 'node:fs';

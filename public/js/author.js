@@ -1,3 +1,7 @@
+/*
+ * Purpose: show submissions and handle the Author forms.
+ */
+
 export async function initializeAuthor(api, showMessage) {
   const list = document.querySelector('#paper-list');
   const detail = document.querySelector('#paper-detail');
@@ -5,10 +9,12 @@ export async function initializeAuthor(api, showMessage) {
   const conference = form.elements.conference_id;
   const heading = document.querySelector('#page-title');
   const save = document.querySelector('#save-paper');
+  // Add the P- label for display only. Requests still use the numeric paper ID.
   const code = (id) => `P-${String(id).padStart(4, '0')}`;
   let editing,
     conferences = [],
     generation = 0;
+  // Build saved titles and names as text so they cannot turn into page markup.
   const element = (tag, text, className) => {
     const node = document.createElement(tag);
     node.textContent = text;
@@ -22,6 +28,7 @@ export async function initializeAuthor(api, showMessage) {
   };
   const authors = (paper) =>
     paper.authors.map((a) => `${a.first_name} ${a.last_name} (${a.username})`).join(', ');
+  // Reuse the details panel for both viewing a paper and confirming a successful submission.
   function display(paper, receipt = false) {
     detail.replaceChildren();
     detail.hidden = false;
@@ -52,6 +59,7 @@ export async function initializeAuthor(api, showMessage) {
     for (const field of form.querySelectorAll('[aria-invalid]'))
       field.removeAttribute('aria-invalid');
   }
+  // Clear just the field being corrected, leaving the other errors visible.
   form.addEventListener('input', (event) => {
     const input = event.target;
     input.removeAttribute('aria-invalid');
@@ -59,6 +67,7 @@ export async function initializeAuthor(api, showMessage) {
     if (error) error.textContent = '';
   });
   async function view() {
+    // Each navigation gets a number, so an older response cannot replace the newer view.
     const current = ++generation;
     showMessage('');
     list.hidden = detail.hidden = form.hidden = true;
@@ -82,6 +91,7 @@ export async function initializeAuthor(api, showMessage) {
         if (current !== generation) return;
         editing = paper;
         conference.replaceChildren();
+        // An edit keeps its original conference. The server checks this rule too.
         conference.disabled = !!paper;
         conference.append(new Option('Choose a conference', ''));
         for (const c of conferences.filter(
@@ -142,7 +152,9 @@ export async function initializeAuthor(api, showMessage) {
     save.disabled = true;
     const current = generation;
     const data = new FormData(form);
+    // Disabled inputs are left out of FormData, so include the fixed conference ourselves.
     data.set('conference_id', conference.value);
+    // No replacement file means keep the PDF already attached to this paper.
     if (!form.elements.paper.files.length) data.delete('paper');
     try {
       const { paper } = await api(
@@ -152,6 +164,7 @@ export async function initializeAuthor(api, showMessage) {
       );
       if (current !== generation) return;
       showMessage(editing ? 'Changes saved.' : 'Your paper was submitted successfully.', true);
+      // Update the address to the saved paper without triggering another view request.
       history.replaceState(null, '', `#view/${paper.paper_id}`);
       for (const a of document.querySelectorAll('nav a')) {
         const active = a.pathname === '/author' && !a.hash;

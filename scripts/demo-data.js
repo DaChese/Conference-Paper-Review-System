@@ -1,3 +1,7 @@
+/*
+ * Purpose: build the demo accounts and sample paper situations.
+ */
+
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { PDFDocument, StandardFonts } from 'pdf-lib';

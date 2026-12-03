@@ -1,3 +1,7 @@
+/*
+ * Purpose: save exactly three reviewer assignments together.
+ */
+
 // The Chair service checks who can assign reviewers. This helper makes sure
 // all three assignments are saved together, or none of them are saved.
 export function createReviewerAssignments(db, paperId, reviewers) {

@@ -1,9 +1,13 @@
+/*
+ * Purpose: create an Author account before the user signs in.
+ */
+
 import { config } from '../src/config.js';
 import { openDatabase } from '../src/db/connection.js';
 import { migrate } from '../src/db/migrate.js';
 import { generatePassword, hashPassword } from '../src/services/passwords.js';
 
-// Local setup utility for existing-account demonstrations, not public registration.
+// Set up the account here, then give the user their login details separately.
 const [username, firstName, lastName, email] = process.argv.slice(2);
 if (
   !username ||

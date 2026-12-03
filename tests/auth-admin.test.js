@@ -1,3 +1,7 @@
+/*
+ * Purpose: check login, permissions, sessions, and conference setup.
+ */
+
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';

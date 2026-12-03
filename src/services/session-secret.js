@@ -1,3 +1,7 @@
+/*
+ * Purpose: keep the session signing secret stable across restarts.
+ */
+
 import { randomBytes } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';

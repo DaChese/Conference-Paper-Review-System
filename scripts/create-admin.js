@@ -1,3 +1,7 @@
+/*
+ * Purpose: create an Administrator account and show its generated login details.
+ */
+
 import { config } from '../src/config.js';
 import { openDatabase } from '../src/db/connection.js';
 import { migrate } from '../src/db/migrate.js';

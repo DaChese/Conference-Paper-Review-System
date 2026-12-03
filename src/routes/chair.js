@@ -1,3 +1,7 @@
+/*
+ * Purpose: handle the Chair workspace, assignments, and decisions.
+ */
+
 import { Router } from 'express';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';

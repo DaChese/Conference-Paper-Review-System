@@ -1,3 +1,7 @@
+/*
+ * Purpose: read the local or hosted settings before starting the app.
+ */
+
 import 'dotenv/config';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';

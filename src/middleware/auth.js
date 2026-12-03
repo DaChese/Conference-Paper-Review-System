@@ -9,6 +9,7 @@ export function loadUser(db) {
       const user = db
         .prepare('SELECT username, first_name, last_name FROM Account WHERE username = ?')
         .get(req.session.username);
+      // A session alone is not enough if the account no longer exists.
       if (user) {
         user.roles = db
           .prepare('SELECT role_name FROM AccountRole WHERE username = ? ORDER BY role_name')
@@ -20,6 +21,7 @@ export function loadUser(db) {
     next();
   };
 }
+// Use this for routes that need a login but do not require one specific role.
 export function requireUser(req, res, next) {
   if (!req.user) return res.status(401).json({ error: 'Please log in to continue.' });
   next();
@@ -35,6 +37,7 @@ export function requireRole(role) {
 }
 // A matching token ties a change request to this session instead of trusting the cookie alone.
 export function csrfProtection(req, res, next) {
+  // Read-only requests can continue without a token; changes must pass the check below.
   if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return next();
   if (!req.session.csrf || req.get('X-CSRF-Token') !== req.session.csrf)
     return res

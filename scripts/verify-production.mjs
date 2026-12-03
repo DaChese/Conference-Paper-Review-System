@@ -1,3 +1,7 @@
+/*
+ * Purpose: check production startup and sessions after a restart.
+ */
+
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { createServer } from 'node:net';
@@ -68,7 +72,7 @@ try {
   assert.equal((await fetch(base + '/health')).status, 200);
   for (const name of ['conference.sqlite', 'sessions.sqlite', 'uploads'])
     assert.ok(existsSync(path.join(volume, name)), name);
-  // This calls the actual account utility against the same mounted-data settings.
+  // Use the real account command with the same data location as the server.
   const setup = spawn(process.execPath, ['scripts/create-admin.js', 'smoke-admin'], {
     cwd: root,
     env,

@@ -1,3 +1,7 @@
+/*
+ * Purpose: check the schema, constraints, migrations, and saved records.
+ */
+
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync, writeFileSync, copyFileSync } from 'node:fs';

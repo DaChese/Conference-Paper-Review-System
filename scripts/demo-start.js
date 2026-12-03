@@ -1,3 +1,7 @@
+/*
+ * Purpose: start the selected demo with its own database and uploads.
+ */
+
 import { readFileSync, existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';

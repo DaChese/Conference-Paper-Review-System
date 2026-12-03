@@ -13,6 +13,7 @@ export function problem(status, message, fields) {
 }
 const invalid = (field, message) =>
   problem(400, 'Please correct the highlighted fields.', { [field]: message });
+// Reject partial IDs like "12abc" instead of guessing which paper was requested.
 export function paperId(value) {
   if (!/^[1-9]\d*$/.test(String(value)) || !Number.isSafeInteger(Number(value)))
     throw problem(404, 'Paper not found.');
@@ -38,6 +39,7 @@ export function readPaper(db, id, username, now = Date.now()) {
     ORDER BY CASE pa.author_kind WHEN 'Submitting Author' THEN 0 ELSE 1 END, a.username`,
     )
     .all(row.paper_id);
+  // Co-authors can read the submission, but only the submitting Author can change it.
   row.can_edit =
     row.author_kind === 'Submitting Author' && now < Date.parse(row.submission_deadline);
   return row;
@@ -84,6 +86,7 @@ export async function savePaper(
   const coauthors = input?.coauthors ?? '';
   if (typeof coauthors !== 'string' || coauthors.length > 4096)
     throw invalid('coauthors', 'Enter co-author usernames separated by commas.');
+  // Ignore empty entries from extra commas, then check for repeats below.
   const names = coauthors
     .split(',')
     .map((s) => s.trim())
@@ -94,12 +97,14 @@ export async function savePaper(
   const conferenceId = Number(input?.conference_id);
   if (!Number.isSafeInteger(conferenceId) || conferenceId < 1)
     throw invalid('conference_id', 'Choose a conference.');
+  // A new submission needs a PDF. An edit can keep the one already saved.
   await validateFile(file, !id);
   let newPath;
   let oldKey;
   try {
     const result = db
       .transaction(() => {
+        // Check the time when saving, since PDF validation may have taken a moment.
         const time = now();
         if (id) {
           const existing = readPaper(db, id, username, time);
@@ -118,6 +123,7 @@ export async function savePaper(
             403,
             'The submission deadline has passed. This paper cannot be submitted or edited.',
           );
+        // Link existing Author accounts here; entering a name does not create an account.
         for (const name of [username, ...names]) {
           if (
             !db
@@ -130,10 +136,12 @@ export async function savePaper(
         let key = oldKey;
         if (file) {
           mkdirSync(uploadDirectory, { recursive: true });
+          // Give the stored file its own name so matching upload names do not overwrite it.
           key = `${randomUUID()}.pdf`;
           newPath = path.join(uploadDirectory, key);
           writeFileSync(newPath, file.buffer, { flag: 'wx', mode: 0o600 });
         }
+        // Keep a cleaned display name separately from the file name used on disk.
         const filename =
           file &&
           path
@@ -142,6 +150,7 @@ export async function savePaper(
             .slice(-200);
         let savedId = id;
         if (id) {
+          // Update this record instead of replacing it, so its paper ID stays the same.
           db.prepare('UPDATE Paper SET paper_title=? WHERE paper_id=?').run(title, id);
           if (file)
             db.prepare(
@@ -164,6 +173,7 @@ export async function savePaper(
             'Submitting Author',
           );
         }
+        // The paper and its author links all save together, or the transaction rolls back.
         for (const name of names)
           db.prepare('INSERT INTO PaperAuthor VALUES (?,?,?)').run(savedId, name, 'Co-author');
         return readPaper(db, savedId, username, time);
@@ -180,6 +190,7 @@ export async function savePaper(
     }
     return result;
   } catch (error) {
+    // SQLite cannot undo a file write, so remove the new PDF ourselves if saving fails.
     if (newPath) {
       try {
         unlinkSync(newPath);

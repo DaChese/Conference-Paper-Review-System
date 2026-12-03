@@ -1,3 +1,7 @@
+/*
+ * Purpose: connect the routes, login sessions, and role checks for the app.
+ */
+
 import express from 'express';
 import session from 'express-session';
 import helmet from 'helmet';

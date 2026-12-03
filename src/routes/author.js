@@ -1,3 +1,7 @@
+/*
+ * Purpose: handle Author requests and private paper downloads.
+ */
+
 import { Router } from 'express';
 import multer from 'multer';
 import path from 'node:path';

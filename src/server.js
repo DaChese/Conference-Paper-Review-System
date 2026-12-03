@@ -1,3 +1,7 @@
+/*
+ * Purpose: open storage, apply migrations, and start the server.
+ */
+
 import { config } from './config.js';
 import { createApp } from './app.js';
 import { openDatabase } from './db/connection.js';
@@ -13,7 +17,7 @@ const store = new SQLiteSessionStore(path.join(directory, 'sessions.sqlite'));
 try {
   mkdirSync(config.uploadDirectory, { recursive: true });
   accessSync(config.uploadDirectory, constants.W_OK);
-  // Apply any pending schema changes before the server starts accepting requests.
+  // Get the database ready before allowing requests.
   migrate(db);
   const server = createApp(db, { ...config, store, secret: sessionSecret(directory) }).listen(
     config.port,
@@ -28,7 +32,7 @@ try {
     store.close();
     process.exitCode = 1;
   });
-  // Close both database connections when the local server is stopped.
+  // Close the app database and sessions when the server stops.
   for (const signal of ['SIGINT', 'SIGTERM']) {
     process.once(signal, () =>
       server.close(() => {

@@ -1,7 +1,11 @@
+/*
+ * Purpose: save login sessions separately from the project tables.
+ */
+
 import session from 'express-session';
 import { openDatabase } from './connection.js';
 
-// Session infrastructure is kept outside the eight-table domain database.
+// Login sessions have their own database, separate from the eight project tables.
 export class SQLiteSessionStore extends session.Store {
   constructor(filename) {
     super();
@@ -12,6 +16,7 @@ export class SQLiteSessionStore extends session.Store {
     // Clear expired sessions when the store opens. Reads below also ignore expired records.
     this.db.prepare('DELETE FROM Session WHERE expires <= ?').run(Date.now());
   }
+  // Return null for a missing or expired session so it cannot be used to stay signed in.
   get(sid, callback) {
     try {
       const row = this.db
@@ -22,6 +27,7 @@ export class SQLiteSessionStore extends session.Store {
       callback(error);
     }
   }
+  // Save the session in SQLite so restarting the app does not erase active logins.
   set(sid, value, callback = () => {}) {
     try {
       const expires = new Date(value.cookie.expires).getTime();
@@ -35,6 +41,7 @@ export class SQLiteSessionStore extends session.Store {
       callback(error);
     }
   }
+  // Logout removes the server record, so replaying the old cookie will not restore it.
   destroy(sid, callback = () => {}) {
     try {
       this.db.prepare('DELETE FROM Session WHERE sid = ?').run(sid);

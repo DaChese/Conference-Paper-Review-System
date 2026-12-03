@@ -1,3 +1,7 @@
+/*
+ * Purpose: apply new database changes without changing earlier migrations.
+ */
+
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';

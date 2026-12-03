@@ -1,3 +1,7 @@
+/*
+ * Purpose: show assigned papers and save the Reviewer response.
+ */
+
 export async function initializeReviewer(api, showMessage) {
   const list = document.querySelector('#assigned-list'),
     panel = document.querySelector('#review-panel');
@@ -36,8 +40,10 @@ export async function initializeReviewer(api, showMessage) {
       link(`Download ${p.original_filename}`, `/api/reviewer/papers/${p.paper_id}/file`),
     );
     form.reset();
+    // Restore the saved response so reopening the paper shows the current choice.
     for (const radio of form.querySelectorAll('input'))
       radio.checked = radio.value === p.recommendation;
+    // A locked paper stays readable, but its recommendation controls are disabled.
     options.disabled = !p.can_review;
     button.disabled = !p.can_review;
     button.textContent = p.recommendation ? 'Update recommendation' : 'Save recommendation';
@@ -46,6 +52,7 @@ export async function initializeReviewer(api, showMessage) {
       'You can update your recommendation before the review deadline, unless a final decision has been recorded.';
   }
   async function view() {
+    // A response for the previous paper should not redraw the one now being viewed.
     const current = ++generation;
     paper = null;
     list.hidden = panel.hidden = true;
@@ -81,6 +88,7 @@ export async function initializeReviewer(api, showMessage) {
       if (current === generation) showMessage(e.message);
     }
   }
+  // Remove the choice error when the reviewer tries another option.
   form.addEventListener('change', () => {
     error.textContent = '';
   });
@@ -88,6 +96,7 @@ export async function initializeReviewer(api, showMessage) {
     event.preventDefault();
     if (!paper?.can_review) return;
     const current = generation;
+    // Keep the ID for this save even if the user navigates while the request is running.
     const id = paper.paper_id;
     error.textContent = '';
     showMessage('');
@@ -97,13 +106,14 @@ export async function initializeReviewer(api, showMessage) {
         recommendation: new FormData(form).get('recommendation'),
       });
       if (current !== generation) return;
+      // Use the saved response for the confirmation and the next edit.
       display(result.paper);
       showMessage(`Recommendation saved for ${code(id)}: ${result.paper.recommendation}.`, true);
     } catch (e) {
       if (current !== generation) return;
       showMessage(e.message);
       error.textContent = e.fields?.recommendation || '';
-      // Refresh permission state if the deadline or final decision changed while the form was open.
+      // Check access again in case the deadline or decision changed while this page was open.
       if (!e.fields) {
         try {
           const result = await api(`/api/reviewer/papers/${id}`);
@@ -113,6 +123,7 @@ export async function initializeReviewer(api, showMessage) {
         }
       }
     } finally {
+      // Only restore the button for this view, and leave it disabled if the paper is locked.
       if (current === generation) button.disabled = !paper?.can_review;
     }
   });

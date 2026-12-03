@@ -1,3 +1,7 @@
+/*
+ * Purpose: show review progress and handle the Chair forms.
+ */
+
 export async function initializeChair(api, showMessage) {
   const list = document.querySelector('#chair-list'),
     detail = document.querySelector('#chair-detail');
@@ -21,6 +25,7 @@ export async function initializeChair(api, showMessage) {
     paper = p;
     detail.hidden = false;
     assignment.hidden = decision.hidden = true;
+    // Clear previous choices before showing a different paper or an updated result.
     assignment.reset();
     decision.reset();
     document.querySelector('#page-title').textContent = 'Paper review progress';
@@ -52,6 +57,7 @@ export async function initializeChair(api, showMessage) {
             : 'No reviewers assigned. The review deadline has passed.',
         ),
       );
+    // Keep the system suggestion and the Chair decision visible as separate results.
     const summary = document.querySelector('#recommendation-summary');
     summary.replaceChildren(
       el('p', `System recommendation: ${p.system_recommendation.value}`),
@@ -68,10 +74,12 @@ export async function initializeChair(api, showMessage) {
           'hint',
         ),
       );
+    // Use the server response to decide which actions are currently available.
     decision.hidden = !p.can_decide;
     if (p.can_assign) {
       const { reviewers } = await api(`/api/chair/papers/${p.paper_id}/reviewers`);
       if (current !== generation) return;
+      // Each dropdown uses the same eligible accounts; the server rejects repeated choices.
       for (const select of assignment.querySelectorAll('select')) {
         select.replaceChildren(new Option('Choose a reviewer', ''));
         for (const r of reviewers)
@@ -83,6 +91,7 @@ export async function initializeChair(api, showMessage) {
     }
   }
   async function view() {
+    // Ignore late responses if the Chair has already opened another paper.
     const current = ++generation;
     paper = null;
     list.hidden = detail.hidden = true;
@@ -126,6 +135,7 @@ export async function initializeChair(api, showMessage) {
     const button = event.target.querySelector('button');
     button.disabled = true;
     showMessage('');
+    // Both forms share the save handler, but each sends only the fields it needs.
     const data =
       type === 'assignments'
         ? { reviewers: [...assignment.querySelectorAll('select')].map((s) => s.value) }
@@ -133,6 +143,7 @@ export async function initializeChair(api, showMessage) {
     try {
       const result = await api(`/api/chair/papers/${id}/${type}`, 'POST', data);
       if (current !== generation) return;
+      // Refresh progress and available actions from the saved result.
       await display(result.paper, current);
       showMessage(
         type === 'assignments'

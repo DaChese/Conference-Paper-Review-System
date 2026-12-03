@@ -1,3 +1,7 @@
+/*
+ * Purpose: handle assigned papers and Reviewer responses.
+ */
+
 import { Router } from 'express';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';

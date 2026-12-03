@@ -1,3 +1,7 @@
+/*
+ * Purpose: open SQLite with the checks each connection needs.
+ */
+
 import Database from 'better-sqlite3';
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
@@ -10,7 +14,7 @@ export function openDatabase(filename) {
     db.pragma('foreign_keys = ON');
     db.pragma('busy_timeout = 5000');
     db.pragma('journal_mode = WAL');
-    // Make REPLACE obey deletion guards as well.
+    // Keep the delete protections active when SQLite handles a REPLACE.
     db.pragma('recursive_triggers = ON');
     return db;
   } catch (error) {

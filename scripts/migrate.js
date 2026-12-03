@@ -1,3 +1,7 @@
+/*
+ * Purpose: apply pending migrations to the configured database.
+ */
+
 import { config } from '../src/config.js';
 import { openDatabase } from '../src/db/connection.js';
 import { migrate } from '../src/db/migrate.js';

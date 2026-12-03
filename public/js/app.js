@@ -1,3 +1,7 @@
+/*
+ * Purpose: handle login, navigation, and conference setup in the browser.
+ */
+
 import { initializeAuthor } from './author.js';
 import { initializeReviewer } from './reviewer.js';
 import { initializeChair } from './chair.js';
@@ -8,8 +12,9 @@ function showMessage(text, success = false) {
   message.textContent = text;
   message.classList.toggle('success', success);
 }
-// Keep request handling in one place so the forms use the same token and error messages.
+// Shared request helper so the forms use the same token and error handling.
 async function api(url, method = 'GET', data) {
+  // Let the browser set the upload boundary for FormData. Regular forms use JSON.
   const multipart = data instanceof FormData;
   const response = await fetch(url, {
     method,
@@ -21,10 +26,12 @@ async function api(url, method = 'GET', data) {
   });
   const result = await response.json();
   if (!response.ok) {
+    // The session may have expired while this page was open. Send the user back to login.
     if (response.status === 401 && page !== 'login') {
       location.replace('/');
     }
     const error = new Error(result.error || 'Request failed.');
+    // Pass field errors along so each form can put them beside the right input.
     error.fields = result.fields;
     throw error;
   }
@@ -41,7 +48,7 @@ function navLink(label, href, active = false) {
   document.querySelector('#navigation').append(a);
   return a;
 }
-// Clear the generated credentials when we leave the confirmation. They do not go into browser storage.
+// Clear the Chair login details when leaving the confirmation. Do not store them in the browser.
 function clearCredentials() {
   for (const id of ['chair-username', 'chair-password']) {
     const el = document.getElementById(id);
@@ -89,6 +96,7 @@ async function initialize() {
   }
   if (!state.user) return location.replace('/');
   document.querySelector('#role-label').textContent = state.user.roles.join(' · ');
+  // An account can have more than one role, so build each matching set of links.
   if (state.user.roles.includes('Administrator')) {
     navLink('Conferences', '/admin#conferences');
     navLink('Conference setup', '/admin');
@@ -111,6 +119,7 @@ async function initialize() {
   logout.textContent = 'Log out';
   logout.addEventListener('click', async () => {
     try {
+      // Finish the server logout before leaving the page so the session is actually removed.
       await api('/api/auth/logout', 'POST');
       clearCredentials();
       location.replace('/');
@@ -133,6 +142,7 @@ async function initialize() {
   async function view() {
     clearCredentials();
     showMessage('');
+    // The sidebar switches between the list and setup form without loading a different page.
     const list = location.hash === '#conferences';
     document.querySelector('#setup-panel').hidden = list;
     document.querySelector('#list-panel').hidden = !list;
@@ -168,7 +178,7 @@ async function initialize() {
             `Submission deadline: ${new Date(c.submission_deadline).toLocaleString()} · Review deadline: ${new Date(c.review_deadline).toLocaleString()}`,
           ],
         ]) {
-          // Use textContent so a saved conference name is displayed as text, not interpreted as HTML.
+          // Show saved names as plain text so they cannot become HTML.
           const el = document.createElement(tag);
           el.textContent = text;
           if (className) el.className = className;
@@ -208,7 +218,7 @@ async function initialize() {
       document.querySelector('#receipt').scrollIntoView({ behavior: 'smooth', block: 'start' });
     } catch (error) {
       showMessage(error.message);
-      // Keep the entered values and place each server validation message beside its field.
+      // Keep the entered values and show each error beside its field.
       for (const [field, text] of Object.entries(error.fields || {})) {
         const input = form.elements.namedItem(field);
         if (input) {
