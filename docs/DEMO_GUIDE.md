@@ -1,10 +1,119 @@
-# Desktop demonstration guide
+# Conference Paper Review System demonstration guide
 
-This guide demonstrates the Conference Paper Review System through all four roles. The demo has its own database, sessions, credentials, and uploaded PDFs. The regular application data is preserved.
+The main presentation uses the hosted Railway site in a desktop browser:
+
+**https://conference-paper-review-system-production.up.railway.app**
+
+The story follows one paper from submission to the Chair's final decision. The local prepared demo is a backup and uses separate accounts and data.
+
+## Prepare the hosted accounts before recording
+
+Open an SSH session in the running Railway service using the dashboard's Copy SSH Command. Run these commands inside the service, not in your local project terminal:
+
+```sh
+cd /app
+npm run admin:create -- admin
+npm run author:create -- alice Alice Example alice@example.test
+npm run author:create -- bob Bob Example bob@example.test
+npm run reviewer:create -- jordan Jordan Lee jordan@example.test
+npm run reviewer:create -- casey Casey Morgan casey@example.test
+npm run reviewer:create -- morgan Morgan Rivera morgan@example.test
+```
+
+Each command generates its own password and prints it once. Save the output privately as a credentials file outside the repository. Do not show passwords in the recording. If a username already exists, the command refuses to overwrite it; use the saved credentials or choose a different username and note it for the walkthrough.
+
+The Administrator creates the Chair account through Conference setup. Save that generated username and password too. Accounts are assigned to users; there is no public signup page.
+
+Pushing code does not create these accounts or copy the local demo database to Railway. The local `credentials.txt` only works with its local demo run. Also, `railway run` executes locally; use an actual SSH session for hosted setup. See [Railway setup](RAILWAY.md) for deployment settings.
+
+## Before the presentation
+
+- Sign in once with every hosted account and confirm each opens the correct workspace.
+- Have a small sample PDF ready. The local demo's `sample-paper.pdf` is fine to upload to the hosted app.
+- Prepare a rehearsal conference with submission and review deadlines in the future. Create a separate conference or fresh paper for the recording, since recorded final decisions cannot be changed.
+- Keep the generated Chair credentials in a private window. Pause or hide the recording when copying them.
+- Use the paper ID shown by the hosted site. Hosted IDs will not necessarily match the local prepared examples below.
+- Rehearse the five-minute demo once. Keep the local version ready in case the connection drops.
+
+## Presentation script: 10 minutes maximum
+
+### 0:00-2:00 - Two slides at most
+
+**ON SCREEN:** Slide 1, project overview.
+
+**SAY:** "I built a conference paper review system with four roles: Administrator, Author, Reviewer, and Program Chair. The idea is to follow a paper through the whole process, from submitting it to getting a final decision. Each account sees the actions that belong to its role."
+
+**ON SCREEN:** Slide 2, environment and design choices.
+
+**SAY:** "The app uses Node.js and Express, with SQLite for the database and HTML, CSS, and JavaScript for the interface. I'm running this demo on Railway, where the database and uploaded papers use persistent storage. I kept the eight domain tables from the design. Sessions use a separate database, and I added decision attribution so we know which Chair recorded the outcome. Accounts are provided to users instead of having a public signup form."
+
+### 2:00-5:00 - Code highlight: reviews and the final decision
+
+**ON SCREEN:** Open `src/services/chair.js` in the editor. Start at `systemRecommendation`, then show `readChairPaper` and `decidePaper`.
+
+**SAY:** "The part I want to highlight is how the system handles reviews without replacing the Chair's decision. First, it waits for three completed responses. Three Accept responses produce Publish. Two or more Neutral or Reject responses produce Do Not Publish. Two Accept responses and one other response still produce Pending."
+
+**ACTION:** Point to `can_decide`, then the transaction in `decidePaper`.
+
+**SAY:** "Pending can mean we're still waiting, or it can mean the reviews are complete but don't meet either recommendation rule. So the code checks whether all three people answered before letting the Chair decide. It also checks that this paper belongs to the signed-in Chair."
+
+**ACTION:** Point to the insert into `PublicationDecision`. Briefly show `readPaper` in `src/services/papers.js`.
+
+**SAY:** "The final decision is saved separately from the reviews. That lets the Chair disagree with the system while keeping everyone's original response. The Author sees Under Review until that final decision exists. The transaction also keeps a failed save from leaving a partial change."
+
+### 5:00-10:00 - Hosted demo story
+
+**5:00-5:45 - ADMINISTRATOR**
+
+**ACTION:** Sign in as `admin`. Create a conference with future deadlines and Chair details. Show the success confirmation, keeping the generated password off the recording.
+
+**SAY:** "First, the Administrator sets up the conference and its Chair together. The Chair gets a generated login, and the two records are saved as one operation."
+
+**5:45-6:30 - AUTHOR**
+
+**ACTION:** Log out. Sign in as `alice`. Submit the sample PDF to the new conference, with `bob` as a co-author. Note the paper ID. Edit its title and save without replacing the PDF.
+
+**SAY:** "Now Alice submits a paper and links an existing co-author. She can edit before the submission deadline, and the paper keeps the same ID. Leaving the file field empty keeps the PDF already submitted."
+
+**6:30-7:15 - PROGRAM CHAIR**
+
+**ACTION:** Sign in with the newly generated Chair credentials. Open that paper. Try a repeated reviewer selection to show validation, then assign `jordan`, `casey`, and `morgan`.
+
+**SAY:** "The Chair assigns three different reviewers. The system rejects duplicate choices. Right now, there are no responses, so the recommendation is Pending and the Chair cannot record a final decision yet."
+
+**7:15-8:30 - REVIEWERS**
+
+**ACTION:** Sign in as each reviewer, logging out between accounts. Open the paper and save Accept. With the first reviewer, show the author names and PDF download.
+
+**SAY:** "Each reviewer can see the assigned paper and its authors, download the PDF, and save one overall recommendation. They can update their own response while reviews are open. They do not see the other reviewers' responses."
+
+**8:30-9:15 - PROGRAM CHAIR**
+
+**ACTION:** Return as Chair. Show three Accept responses and the system recommendation Publish. Record Do Not Publish to demonstrate an override.
+
+**SAY:** "All three reviews are in, so the system recommends Publish. For this example, the Chair chooses Do Not Publish. The final outcome changes, but the original Accept responses stay there."
+
+**9:15-10:00 - AUTHOR AND REVIEWER**
+
+**ACTION:** Return as `alice` and show Do Not Publish. Then sign in as one reviewer and show the saved Accept response with locked controls. Log out.
+
+**SAY:** "The Author now sees the Chair's final outcome. The reviewer can still read the paper and their saved response, but the recommendation is locked after the decision. So that completes the paper's path through the system."
+
+## Hosted rehearsal checks
+
+Before recording, also check an incorrect password, an unauthorized role URL, and a PDF download. Confirm a co-author can view but cannot edit. Reopen the paper after a normal logout and login to check the saved result.
+
+Test restart persistence separately before the presentation: restart or redeploy the Railway service without replacing its volume, then confirm the paper, PDF, reviews, and final decision remain. Do not restart the service during the timed demo.
+
+Public endpoint checks have confirmed that the site responds, health reports a connected database, invalid credentials are rejected, and anonymous Administrator access is blocked. Successful hosted sign-in and the complete hosted story still need verification after account provisioning. Local test passes do not establish those hosted results.
+
+## Local backup demonstration
+
+The sections below describe the separate local demo. Its prepared paper IDs and shared demo password do not apply to Railway.
 
 ## Start the prepared demonstration
 
-Open a terminal in `D:\codex\CIS425_Information_Systems\Part3` and run:
+Open a terminal in the Part3 project folder. On a fresh checkout, run `npm ci` and `npm run demo:create` once. Then run:
 
 ```powershell
 npm run demo:start
