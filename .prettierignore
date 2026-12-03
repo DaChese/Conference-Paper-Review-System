@@ -1,0 +1,10 @@
+node_modules/
+data/
+uploads/
+tmp/
+.npm-cache/
+coverage/
+docs/
+README.md
+package-lock.json
+src/db/migrations/

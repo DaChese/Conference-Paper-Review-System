@@ -1,43 +1,46 @@
 # Conference Paper Review System
 
-A web application that manages conference papers from submission through the final publication decision. Built for CIS 425, the project gives Administrators, Authors, Reviewers, and Program Chairs their own workspace and keeps the review process organized in one place.
+I built this project for CIS 425 to manage the process of submitting and reviewing papers for a conference. The idea is to give everyone involved a place to do their part, from setting up the conference to deciding which papers get published.
+
+There are four roles: Administrator, Author, Reviewer, and Program Chair. Each role has its own workspace and access to the actions it needs.
 
 ## What it does
 
-Administrators set up conferences, define submission and review deadlines, and create Program Chair accounts. Authors submit papers and track their status. Reviewers evaluate assigned papers, while Program Chairs manage assignments and make the final publication decisions.
+The process starts with the Administrator creating a conference and its Chair account. Authors can then submit their papers, and the Chair assigns three reviewers to each paper. Once all three reviewers respond, the Chair makes the final publication decision.
 
-The system keeps reviewer recommendations separate from the Chair's final decision. This preserves each review while allowing the Chair to choose the publication outcome.
+One detail I wanted to keep clear is the difference between a recommendation and a final decision. The system calculates a recommendation from the reviews, but the Chair still makes the final call. So even if all three reviewers choose Accept, the Chair can choose Do Not Publish without changing what the reviewers originally said.
+
+## How users get access
+
+For this version, accounts are set up for users and their login details are provided to them directly. Users sign in with those credentials; they do not register themselves or choose their own role.
+
+The person managing the application creates the initial Administrator, Author, and Reviewer accounts through setup commands. The Administrator creates Program Chair accounts through conference setup. Credentials are handed to users separately; the application does not send account emails automatically.
+
+This follows the design's use of existing Author accounts and Administrator-created Chair credentials. The reports do not define how Author and Reviewer accounts are first issued, so I used managed account setup for this implementation.
 
 ## Main features
 
-### Conference administration
+### Administrator
 
-- Create a conference with its location, dates, and deadlines.
-- Create and link its Program Chair account in the same transaction.
-- Generate unique Chair credentials and confirm successful setup.
+The Administrator enters the conference name, location, dates, and deadlines, along with the Chair's information. The conference and Chair account are created together. If either part fails, neither is saved. After a successful setup, the Administrator receives the generated Chair credentials.
 
-### Author submissions
+### Author
 
-- Submit multiple papers as PDFs up to 10 MiB.
-- Add existing co-authors by username.
-- Edit a submission before its deadline while keeping the same paper ID.
-- View submission details, download papers, and track final outcomes.
-- Give co-authors viewing access while reserving edits for the submitting author.
+Authors can submit multiple papers, upload a PDF up to 10 MiB, and add existing co-authors by username. They can also edit a submission before the deadline, and the paper keeps the same ID through those changes.
 
-### Reviewer workspace
+The submitting author controls the edits. Co-authors can view the paper and download it, but they cannot change the submission. Authors can check their papers' status from their workspace.
 
-- View assigned papers and author information.
-- Download papers and choose Accept, Neutral, or Reject.
-- Update a recommendation before the review deadline, provided no final decision exists.
-- Keep each reviewer's response private from other reviewers.
+### Reviewer
 
-### Program Chair decisions
+Reviewers can see the papers assigned to them, view the author information, and download the PDFs. For each paper, they choose Accept, Neutral, or Reject.
 
-- Assign exactly three distinct reviewers to each paper.
-- Monitor individual responses and overall review progress.
-- View the calculated system recommendation.
-- Record a final Publish or Do Not Publish decision after all three reviewers respond.
-- Override the system recommendation without changing the original reviews.
+They can update their response before the review deadline, as long as the Chair has not recorded a final decision. Reviewers only see their own response, so they cannot view the other reviewers' recommendations.
+
+### Program Chair
+
+The Chair assigns exactly three different reviewers and follows their progress. Once all three responses are in, the Chair can record Publish or Do Not Publish as the final decision.
+
+The original reviews stay unchanged, even if the Chair chooses a different outcome from the system recommendation. After the decision is recorded, the reviews are locked.
 
 ## How recommendations work
 
@@ -48,9 +51,11 @@ The system keeps reviewer recommendations separate from the Chair's final decisi
 | At least two Neutral or Reject responses, with all three reviews complete | Do Not Publish |
 | Two Accept responses and one Neutral or Reject | Pending |
 
-Authors see **Under Review** until the Chair records a final decision. Once a decision is recorded, the reviewers' responses are locked.
+A paper stays **Under Review** from the Author's perspective until the Chair records a decision. Also, Pending does not always mean a review is missing. It can mean all three reviewers responded, but the combination of responses still leaves the choice to the Chair.
 
-## Technology stack
+## Tech stack
+
+I used Node.js and Express for the backend, SQLite for the database, and HTML, CSS, and JavaScript for the interface. The frontend uses vanilla JavaScript.
 
 | Area | Technology |
 | --- | --- |
@@ -65,20 +70,22 @@ Authors see **Under Review** until the Chair records a final decision. Once a de
 | Automated testing | Node.js test runner and Playwright |
 | Deployment preparation | Docker, Railway, and GitHub Actions |
 
-The database uses eight domain tables to represent accounts, roles, conferences, papers, authorship, review assignments, and publication decisions. Session data is stored separately.
+I kept the eight domain tables from the project design. They store the accounts, conferences, papers, and review information. Login sessions are stored separately from that project data.
 
-## Security and data integrity
+## Security and saved data
 
-Access checks run on the server for every protected workflow. The application uses hashed passwords, CSRF protection, login rate limiting, and HTTP-only session cookies. Production settings enable secure cookies for HTTPS hosting.
+The server checks permissions for protected actions. Hiding a button in the interface is not the only access check, so changing a URL does not give someone another role's permissions.
 
-Database transactions keep related changes together, including conference and Chair creation, reviewer assignments, and final decisions. Uploaded papers remain private and require an authorized account to download them.
+Passwords are stored as salted hashes. I also included CSRF protection, login rate limiting, and HTTP-only session cookies. Production settings use secure cookies for HTTPS.
+
+Related database changes happen together in transactions. For example, assigning three reviewers either saves all three assignments or rolls the operation back. Uploaded papers also stay private and can only be downloaded by someone with access to that paper.
 
 ## Interface
 
-The desktop-focused interface uses a forest-green sidebar, light forms, status badges, inline validation, and confirmation messages. Each role sees the actions relevant to its responsibilities.
+I kept the forest-green sidebar and light forms from the design. The interface focuses on desktop use, with status labels, form validation, and confirmation messages to make it clear what happened after each action.
 
-## Project status
+## Where the project stands
 
-The core workflows are implemented and locally verified. All 50 automated tests passed, along with the desktop walkthrough, prepared-demo checks, and production startup and session-persistence checks.
+The main workflows are implemented and tested locally. All 50 automated tests passed, along with the desktop walkthrough, prepared-demo checks, and production startup and session-persistence checks.
 
-The application is prepared for a single-instance Railway deployment with persistent storage. Live hosting and the Linux Docker build have not yet been verified. The current scope does not include public registration, password reset, reviewer reassignment, or changes to recorded final decisions.
+The project is also prepared for a single-instance Railway deployment with persistent storage. The live deployment and Linux Docker build still need to be verified. Public registration, password reset, reviewer reassignment, and changes to a recorded final decision are not part of the current version.

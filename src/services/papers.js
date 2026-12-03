@@ -1,3 +1,7 @@
+/*
+ * Purpose: validate paper submissions, save PDFs, and handle Author edits.
+ */
+
 import { randomUUID } from 'node:crypto';
 import { mkdirSync, writeFileSync, unlinkSync } from 'node:fs';
 import path from 'node:path';
@@ -13,6 +17,7 @@ export function paperId(value) {
   return Number(value);
 }
 export function readPaper(db, id, username, now = Date.now()) {
+  // The Author sees Under Review until a Chair decision exists, even if every review says Accept.
   const row = db.prepare(`SELECT p.paper_id, p.conference_id, p.paper_title, p.original_filename,
     p.file_size_bytes, c.conference_name, c.submission_deadline, pa.author_kind,
     COALESCE(d.final_decision, 'Under Review') AS status
@@ -27,6 +32,7 @@ export function readPaper(db, id, username, now = Date.now()) {
   return row;
 }
 
+// CHECK THE UPLOADED PDF ---------------------------
 async function validateFile(file, required) {
   if (!file) { if (required) throw invalid('paper', 'Choose a PDF file.'); return; }
   if (!file.size || file.size > MAX_PDF_BYTES) throw invalid('paper', 'Choose a PDF of 10 MB or less.');
@@ -34,11 +40,13 @@ async function validateFile(file, required) {
     throw invalid('paper', 'Upload a valid PDF file.');
   }
   try {
+    // A .pdf name alone is not enough. Check that we can actually read the document and its pages.
     const pdf = await PDFDocument.load(file.buffer, { throwOnInvalidObject: true });
     if (!pdf.getPageCount()) throw new Error('No pages');
   } catch { throw invalid('paper', 'The PDF is damaged, encrypted, or has no pages. Choose a readable PDF.'); }
 }
 
+// CREATE OR UPDATE A SUBMISSION --------------------
 export async function savePaper(db, username, input, file, { uploadDirectory, now = Date.now }, id) {
   const title = typeof input?.paper_title === 'string' ? input.paper_title.trim() : '';
   if (!title || title.length > 300) throw invalid('paper_title', 'Enter a title of 1 to 300 characters.');
@@ -91,7 +99,7 @@ export async function savePaper(db, username, input, file, { uploadDirectory, no
       for (const name of names) db.prepare('INSERT INTO PaperAuthor VALUES (?,?,?)').run(savedId, name, 'Co-author');
       return readPaper(db, savedId, username, time);
     }).immediate();
-    // Delete the previous file only after the database commit has succeeded.
+    // Keep the old PDF until the save succeeds, so a failed edit does not lose it.
     if (file && oldKey) {
       try { unlinkSync(path.join(uploadDirectory, oldKey)); }
       catch (error) { if (error.code !== 'ENOENT') console.error('Unable to remove superseded upload:', error.code); }

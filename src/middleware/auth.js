@@ -1,6 +1,10 @@
+/*
+ * Purpose: check the signed-in account, its roles, and tokens for change requests.
+ */
+
 export function loadUser(db) {
   return (req, _res, next) => {
-    // Read roles again on each request, so access follows the current database record.
+    // Read the roles again so a changed permission takes effect on the next request.
     if (req.session.username) {
       const user = db.prepare('SELECT username, first_name, last_name FROM Account WHERE username = ?').get(req.session.username);
       if (user) {

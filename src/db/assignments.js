@@ -1,5 +1,5 @@
-// Database-only primitive for the later Chair service. Caller authorization
-// belongs in that service; this function guarantees the all-or-nothing write.
+// The Chair service checks who can assign reviewers. This helper makes sure
+// all three assignments are saved together, or none of them are saved.
 export function createReviewerAssignments(db, paperId, reviewers) {
   if (!Array.isArray(reviewers) || reviewers.length !== 3 ||
       reviewers.some(name => typeof name !== 'string' || !name.trim()) ||

@@ -1,7 +1,11 @@
+/*
+ * Purpose: show assigned papers and save the signed-in reviewer's response.
+ */
+
 import { paperId, problem } from './papers.js';
 
 export function readAssignedPaper(db, id, username, now = Date.now()) {
-  // Select only this reviewer's recommendation. Other responses never enter the API result.
+  // Only return this reviewer's response, so the other reviews stay private.
   const paper = db.prepare(`SELECT p.paper_id,p.paper_title,p.original_filename,c.conference_name,c.review_deadline,
     r.recommendation, EXISTS(SELECT 1 FROM PublicationDecision d WHERE d.paper_id=p.paper_id) AS decided
     FROM ReviewAssignment r JOIN Paper p USING(paper_id) JOIN Conference c USING(conference_id)
@@ -17,6 +21,7 @@ export function readAssignedPaper(db, id, username, now = Date.now()) {
 }
 
 export function saveRecommendation(db, id, username, recommendation, now = Date.now) {
+  // Check the deadline and decision again when saving; the page may have been open for a while.
   return db.transaction(() => {
     const paper = readAssignedPaper(db, id, username, now());
     if (!paper.can_review) throw problem(403, paper.lock_reason);
