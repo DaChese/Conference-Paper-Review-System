@@ -15,10 +15,14 @@ try {
   accessSync(config.uploadDirectory, constants.W_OK);
   // Apply any pending schema changes before the server starts accepting requests.
   migrate(db);
-  const server = createApp(db, { ...config, store, secret: sessionSecret(directory) }).listen(config.port, config.host, () => {
-    console.log(`Conference Paper Review System: http://${config.host}:${config.port}`);
-  });
-  server.on('error', error => {
+  const server = createApp(db, { ...config, store, secret: sessionSecret(directory) }).listen(
+    config.port,
+    config.host,
+    () => {
+      console.log(`Conference Paper Review System: http://${config.host}:${config.port}`);
+    },
+  );
+  server.on('error', (error) => {
     console.error(error.message);
     db.close();
     store.close();
@@ -26,7 +30,12 @@ try {
   });
   // Close both database connections when the local server is stopped.
   for (const signal of ['SIGINT', 'SIGTERM']) {
-    process.once(signal, () => server.close(() => { db.close(); store.close(); }));
+    process.once(signal, () =>
+      server.close(() => {
+        db.close();
+        store.close();
+      }),
+    );
   }
 } catch (error) {
   db.close();

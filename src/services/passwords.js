@@ -15,7 +15,8 @@ export async function hashPassword(password) {
 }
 
 export async function verifyPassword(password, stored) {
-  if (typeof password !== 'string' || password.length > 256 || typeof stored !== 'string') return false;
+  if (typeof password !== 'string' || password.length > 256 || typeof stored !== 'string')
+    return false;
   // Only accept the hash format we generate, including the expected scrypt settings.
   const match = /^scrypt\$32768\$8\$1\$([a-f0-9]{32})\$([a-f0-9]{128})$/.exec(stored);
   if (!match) return false;
