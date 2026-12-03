@@ -8,6 +8,10 @@ The story follows one paper from submission to the Chair's final decision. The l
 
 ## Prepare the hosted accounts before recording
 
+The hosted accounts `admin`, `alice`, `bob`, `jordan`, `casey`, and `morgan` have been created. On this computer, their generated passwords are saved in `data/railway-demo-credentials.txt`, which is ignored by Git. Use that file for the hosted presentation; the local demo credentials are different. Do not rerun the creation commands for these existing accounts.
+
+The commands below are for setting up a new hosted environment:
+
 Open an SSH session in the running Railway service using the dashboard's Copy SSH Command. Run these commands inside the service, not in your local project terminal:
 
 ```sh
@@ -20,7 +24,7 @@ npm run reviewer:create -- casey Casey Morgan casey@example.test
 npm run reviewer:create -- morgan Morgan Rivera morgan@example.test
 ```
 
-Each command generates its own password and prints it once. Save the output privately as a credentials file outside the repository. Do not show passwords in the recording. If a username already exists, the command refuses to overwrite it; use the saved credentials or choose a different username and note it for the walkthrough.
+Each command generates its own password and prints it once. Save the output privately outside version control, such as the Git-ignored credentials file above. Do not show passwords in the recording. If a username already exists, the command refuses to overwrite it; use the saved credentials or choose a different username and note it for the walkthrough.
 
 The Administrator creates the Chair account through Conference setup. Save that generated username and password too. Accounts are assigned to users; there is no public signup page.
 
@@ -105,7 +109,7 @@ Before recording, also check an incorrect password, an unauthorized role URL, an
 
 Test restart persistence separately before the presentation: restart or redeploy the Railway service without replacing its volume, then confirm the paper, PDF, reviews, and final decision remain. Do not restart the service during the timed demo.
 
-Public endpoint checks have confirmed that the site responds, health reports a connected database, invalid credentials are rejected, and anonymous Administrator access is blocked. Successful hosted sign-in and the complete hosted story still need verification after account provisioning. Local test passes do not establish those hosted results.
+Public endpoint checks have confirmed that the site responds, health reports a connected database, invalid credentials are rejected, and anonymous Administrator access is blocked. On December 3, 2026, all six hosted accounts passed HTTP checks for successful login, authenticated session persistence between requests, access to their role workspace, and logout. The complete hosted browser story, Chair setup, PDF submission, review-to-decision flow, and persistence across a hosted restart still need rehearsal. These login checks do not establish those remaining results.
 
 ## Local backup demonstration
 
